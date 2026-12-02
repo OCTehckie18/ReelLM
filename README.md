@@ -1,0 +1,57 @@
+# ReelLM
+
+Turn your study PDFs and notes into short, swipeable reels that cite the page they came from.
+Docs: [PRD](docs/PRD.md) · [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md) · [Security](docs/SECURITY.md) · [Test plan](docs/TEST_PLAN.md)
+
+**Status (Day 1 of 3):** sign-in, notebooks, PDF/text upload and ingestion (page text → chunks → local embeddings → pgvector) work. Reel generation and the player are Day 2.
+
+## Layout
+
+```
+apps/web        Next.js 16 app: UI, API routes, Google sign-in (Supabase)
+apps/worker     BullMQ worker: ingest job (parse PDF in an isolated thread, chunk, embed)
+packages/core   Pure logic: chunker, file checks, schemas, vector helpers
+packages/config Env parsing (Zod) and limits
+packages/db     SQL migrations + runner
+```
+
+## One-time setup
+
+1. **Supabase** — create a free project at supabase.com.
+   - Project Settings → API: copy the URL, `anon` key and `service_role` key.
+   - Project Settings → Database → Connection string (Session pooler): copy it as `DATABASE_URL`.
+2. **Google sign-in**
+   - Google Cloud Console → APIs & Services → Credentials → Create OAuth client ID (Web application).
+   - Authorised redirect URI: `https://<your-project>.supabase.co/auth/v1/callback`.
+   - Supabase → Authentication → Sign In / Providers → Google: paste the client ID and secret, enable.
+   - Supabase → Authentication → URL Configuration: Site URL `http://localhost:3000`; add `http://localhost:3000/auth/callback` (and your deployed URL later) to Redirect URLs.
+3. **Env** — `cp .env.example .env.local` and fill in the values. Generate `LOG_SALT` with `openssl rand -hex 32`.
+4. **Install and migrate**
+   ```bash
+   pnpm install
+   pnpm db:migrate        # creates tables, RLS policies and the private `sources` bucket
+   ```
+
+## Run locally
+
+```bash
+docker compose up -d redis   # Redis for the job queue
+pnpm dev                     # web on http://localhost:3000 + worker
+```
+
+The first ingest downloads the embedding model (~25 MB) into `.cache/models`.
+
+Or run everything in containers: `docker compose up --build`.
+
+## Checks
+
+```bash
+pnpm lint && pnpm typecheck && pnpm test
+```
+
+Database + RLS tests need a throwaway pgvector Postgres (never Supabase):
+
+```bash
+docker run -d --rm --name reellm-testdb -e POSTGRES_PASSWORD=postgres -p 54329:5432 pgvector/pgvector:pg15
+TEST_DATABASE_URL=postgres://postgres:postgres@localhost:54329/postgres pnpm test
+```
