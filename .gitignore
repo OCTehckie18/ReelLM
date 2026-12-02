@@ -1,0 +1,15 @@
+node_modules/
+.pnpm-store/
+.next/
+out/
+dist/
+coverage/
+*.tsbuildinfo
+.env
+.env.local
+.env.*.local
+apps/*/.env.local
+.cache/
+.DS_Store
+Thumbs.db
+tests/eval/reports/*.tmp.md
