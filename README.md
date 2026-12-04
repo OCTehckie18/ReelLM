@@ -3,14 +3,15 @@
 Turn your study PDFs and notes into short, swipeable reels that cite the page they came from.
 Docs: [PRD](docs/PRD.md) · [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md) · [Security](docs/SECURITY.md) · [Test plan](docs/TEST_PLAN.md)
 
-**Status (Day 1 of 3):** sign-in, notebooks, PDF/text upload and ingestion (page text → chunks → local embeddings → pgvector) work. Reel generation and the player are Day 2.
+**Status (Day 2 of 3):** sign-in, notebooks, PDF/text upload and ingestion (page text → chunks → local embeddings → pgvector), reel generation (outline → series plan → script → checks → verify → media) and the reel player (narration, word captions, equations, quizzes, citation page viewer) work. Grounded chat is Day 3.
 
 ## Layout
 
 ```
 apps/web        Next.js 16 app: UI, API routes, Google sign-in (Supabase)
-apps/worker     BullMQ worker: ingest job (parse PDF in an isolated thread, chunk, embed)
-packages/core   Pure logic: chunker, file checks, schemas, vector helpers
+apps/worker     BullMQ worker: ingest job (parse PDF in an isolated thread, chunk, embed) and reel jobs
+packages/core   Pure logic: chunker, file checks, schemas, prompts, reel validators, series planning
+packages/llm    LLMProvider interface, Groq provider and an offline mock
 packages/config Env parsing (Zod) and limits
 packages/db     SQL migrations + runner
 ```
@@ -40,6 +41,13 @@ pnpm dev                     # web on http://localhost:3000 + worker
 ```
 
 The first ingest downloads the embedding model (~25 MB) into `.cache/models`.
+
+- **LLM:** `LLM_PROVIDER=mock` generates placeholder reels offline. For real reels set `LLM_PROVIDER=groq`, `GROQ_API_KEY` and the three `LLM_MODEL_*` names.
+- **Backgrounds:** set `PIXABAY_API_KEY` for stock video; without it every scene uses a gradient.
+- **Music:** put CC0/royalty-free MP3s in `apps/web/public/music/` and list them in `manifest.json` as
+  `{ "file", "title", "artist", "mood": "calm|focus|upbeat", "bpm", "duration_s", "license", "source_url" }`.
+  An empty manifest means narration only.
+- Browsers block audio until a tap, so the feed shows **Tap for sound** first; captions play either way.
 
 Or run everything in containers: `docker compose up --build`.
 

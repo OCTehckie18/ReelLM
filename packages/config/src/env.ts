@@ -25,6 +25,9 @@ export const webEnvSchema = z.object({
   REDIS_URL: url,
   APP_ORIGIN: url.optional(),
   ADMIN_EMAILS: z.string().default(""),
+  LLM_PROVIDER: z.enum(["groq", "mock"]).default("mock"),
+  GROQ_API_KEY: z.string().optional(),
+  LLM_MODEL_CHAT: z.string().optional(),
 });
 
 /** Variables the worker needs. Service-role key lives only here. */
@@ -35,7 +38,15 @@ export const workerEnvSchema = z.object({
   LOG_SALT: nonEmpty,
   EMBED_MODEL: z.string().default("Xenova/all-MiniLM-L6-v2"),
   INGEST_CONCURRENCY: z.coerce.number().int().min(1).max(8).default(1),
+  REEL_CONCURRENCY: z.coerce.number().int().min(1).max(16).default(4),
   LLM_PROVIDER: z.enum(["groq", "mock"]).default("mock"),
+  GROQ_API_KEY: z.string().optional(),
+  LLM_MODEL_SCRIPT: z.string().optional(),
+  LLM_MODEL_VERIFY: z.string().optional(),
+  LLM_MODEL_CHAT: z.string().optional(),
+  /** Requests/minute from the Groq console; the reel queue is limited to RPM / 3 jobs (≈3 calls per job). */
+  GROQ_RPM: z.coerce.number().int().min(1).default(30),
+  PIXABAY_API_KEY: z.string().optional(),
 });
 
 /** Variables the migration script needs. */
