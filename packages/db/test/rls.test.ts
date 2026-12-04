@@ -45,7 +45,7 @@ describe.skipIf(!url)("migrations + row-level security", () => {
     `);
     await sql.unsafe(await readFile(join(here, "supabase-shim.sql"), "utf8"));
     const applied = await migrate(url!, () => {});
-    expect(applied).toEqual(["0001_init.sql", "0002_storage.sql"]);
+    expect(applied).toEqual(["0001_init.sql", "0002_storage.sql", "0003_reels.sql"]);
 
     await sql`insert into auth.users (id) values (${A}), (${B})`;
     const [nb] = await sql`insert into notebooks (user_id, title) values (${A}, 'A physics') returning id`;

@@ -103,7 +103,7 @@ export async function processIngest(raw: unknown, deps: IngestDeps): Promise<Ing
   const reused = await existingEmbeddings(db, chunks);
   let reusedCount = 0;
   const rows = [];
-  for (const c of chunks) {
+  for (const [ord, c] of chunks.entries()) {
     let embedding = reused.get(c.contentHash);
     if (embedding) reusedCount++;
     else embedding = toPgVector(await deps.embed(c.text));
@@ -114,6 +114,7 @@ export async function processIngest(raw: unknown, deps: IngestDeps): Promise<Ing
       page_start: c.pageStart,
       page_end: c.pageEnd,
       token_estimate: c.tokenEstimate,
+      ord,
       text: c.text,
       content_hash: c.contentHash,
       embedding,

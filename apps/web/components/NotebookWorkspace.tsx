@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client-api";
 import { TERMINAL_STATUSES, type SourceDto } from "@/lib/sources";
+import { Feed } from "./feed/Feed";
 import { ProgressCard } from "./ProgressCard";
 import { SourcesPanel } from "./SourcesPanel";
 
@@ -34,6 +35,9 @@ export function NotebookWorkspace({
   }, [notebookId]);
 
   const inFlight = sources.some((s) => !TERMINAL_STATUSES.includes(s.status));
+  // Reels exist once a source reaches generating; the rest still show their progress.
+  const hasReels = sources.some((s) => s.status === "generating" || s.status === "ready");
+  const pending = sources.filter((s) => s.status !== "ready");
 
   useEffect(() => {
     if (!inFlight) return;
@@ -79,10 +83,17 @@ export function NotebookWorkspace({
           sources.length === 0 ? (
             <EmptyState notebookId={notebookId} />
           ) : (
-            <div className="grid gap-4 lg:grid-cols-2">
-              {sources.map((s) => (
-                <ProgressCard key={s.id} source={s} />
-              ))}
+            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,420px)_1fr]">
+              {hasReels ? (
+                <Feed notebookId={notebookId} generating={sources.some((s) => s.status === "generating" || s.status === "planning")} />
+              ) : null}
+              {pending.length > 0 ? (
+                <div className={`grid gap-4 ${hasReels ? "" : "lg:col-span-2 lg:grid-cols-2"}`}>
+                  {pending.map((s) => (
+                    <ProgressCard key={s.id} source={s} />
+                  ))}
+                </div>
+              ) : null}
             </div>
           )
         ) : null}
