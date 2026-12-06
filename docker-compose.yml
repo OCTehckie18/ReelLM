@@ -1,5 +1,6 @@
 # One-command local stack (US-51): `docker compose up --build`
 # Supabase is the hosted free project (ADR-012); fill .env.local first (see .env.example).
+# Full stack: `docker compose --env-file .env.local up --build` (the web build needs the NEXT_PUBLIC_* values).
 services:
   redis:
     image: redis:7-alpine
@@ -16,14 +17,14 @@ services:
       context: .
       target: web
       args:
-        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
-        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}
     env_file: [.env.local]
     environment:
       REDIS_URL: redis://redis:6379
       # Keep the worker-only secret out of the web container.
       SUPABASE_SERVICE_ROLE_KEY: ""
-    ports: ["3000:3000"]
+    ports: ["3417:3000"]
     depends_on:
       redis: { condition: service_healthy }
 
