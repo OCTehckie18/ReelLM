@@ -41,10 +41,7 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
       - name: Service-role key never reaches the web bundle (S-07)
-        run: |
-          if grep -rIl "service_role\|SUPABASE_SERVICE_ROLE_KEY" apps/web/.next/static; then
-            echo "Found service-role references in the client bundle"; exit 1
-          fi
+        run: pnpm check:secrets
       - run: pnpm audit --audit-level=high
         continue-on-error: true
       - uses: gitleaks/gitleaks-action@v2

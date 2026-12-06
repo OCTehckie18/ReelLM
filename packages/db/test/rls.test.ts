@@ -45,7 +45,7 @@ describe.skipIf(!url)("migrations + row-level security", () => {
     `);
     await sql.unsafe(await readFile(join(here, "supabase-shim.sql"), "utf8"));
     const applied = await migrate(url!, () => {});
-    expect(applied).toEqual(["0001_init.sql", "0002_storage.sql", "0003_reels.sql"]);
+    expect(applied).toEqual(["0001_init.sql", "0002_storage.sql", "0003_reels.sql", "0004_chat.sql"]);
 
     await sql`insert into auth.users (id) values (${A}), (${B})`;
     const [nb] = await sql`insert into notebooks (user_id, title) values (${A}, 'A physics') returning id`;
@@ -127,6 +127,19 @@ describe.skipIf(!url)("migrations + row-level security", () => {
     await expect(
       asUser(A, (tx) => tx`insert into storage.objects (bucket_id, name) values ('sources', ${`users/${B}/f.pdf`})`),
     ).rejects.toThrow(/row-level security/);
+  });
+
+  it("match_chunks returns only the given user's chunks in that notebook, and browsers cannot call it", async () => {
+    const vec = "[" + Array(384).fill(0.01).join(",") + "]";
+    const [nb] = await sql`select id from notebooks where user_id = ${A}`;
+    const mine = await sql`select id, similarity from match_chunks(${A}::uuid, ${nb!.id}::uuid, ${vec}::vector, 6)`;
+    expect(mine.map((r) => r.id)).toEqual(["c_1"]);
+    expect(mine[0]!.similarity).toBeCloseTo(1, 5);
+    // B passing A's notebook id gets nothing.
+    expect(await sql`select id from match_chunks(${B}::uuid, ${nb!.id}::uuid, ${vec}::vector, 6)`).toHaveLength(0);
+    await expect(
+      asUser(A, (tx) => tx`select * from match_chunks(${A}::uuid, ${nb!.id}::uuid, ${vec}::vector, 6)`),
+    ).rejects.toThrow(/permission denied/);
   });
 
   it("deleting a source cascades to pages and chunks", async () => {

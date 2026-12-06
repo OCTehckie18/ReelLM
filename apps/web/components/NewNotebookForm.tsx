@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
-import { LIMITS } from "@reellm/config";
+import { LIMITS } from "@reellm/config/limits"; // limits only: the env schemas stay out of the browser bundle
 import { titleFromFileName } from "@reellm/core";
 import { api, checkPdfFile, ClientApiError, uploadPdf } from "@/lib/client-api";
 import { Button } from "./ui";

@@ -1,9 +1,9 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { Queue } from "bullmq";
+import { Queue, QueueEvents } from "bullmq";
 import { Redis } from "ioredis";
 import { QUEUES } from "@reellm/config";
-import type { IngestJobPayload } from "@reellm/core";
+import type { ChatJobPayload, ChatResult, IngestJobPayload } from "@reellm/core";
 import { serverEnv } from "./env";
 
 /** Queue depth above which new uploads are refused with 429 (ARCHITECTURE §12 backpressure). */
@@ -43,6 +43,63 @@ export async function enqueueIngest(p: Omit<IngestJobPayload, "traceId">): Promi
     removeOnComplete: 1000,
     removeOnFail: 1000,
   });
+}
+
+// ---------------------------------------------------------------------------
+// Request/response jobs: the route enqueues and waits for the worker's result (ADR-015).
+// ---------------------------------------------------------------------------
+const waiters = globalThis as unknown as { __reellmWait?: Map<string, { queue: Queue; events: QueueEvents }> };
+
+function waitable(name: string): { queue: Queue; events: QueueEvents } {
+  waiters.__reellmWait ??= new Map();
+  let w = waiters.__reellmWait.get(name);
+  if (!w) {
+    const url = serverEnv().REDIS_URL;
+    w = {
+      queue: new Queue(name, { connection: new Redis(url, { maxRetriesPerRequest: 2 }) }),
+      // QueueEvents blocks on a stream read, so it needs its own connection.
+      events: new QueueEvents(name, { connection: new Redis(url, { maxRetriesPerRequest: null }) }),
+    };
+    waiters.__reellmWait.set(name, w);
+  }
+  return w;
+}
+
+export class JobFailedError extends Error {
+  constructor(public readonly reason: string) {
+    super(reason);
+    this.name = "JobFailedError";
+  }
+}
+export class JobTimeoutError extends Error {}
+
+async function runJob<T>(queueName: string, jobName: string, data: unknown, timeoutMs: number, opts: { jobId?: string } = {}): Promise<T> {
+  const { queue, events } = waitable(queueName);
+  await events.waitUntilReady();
+  const job = await queue.add(jobName, data, {
+    jobId: opts.jobId,
+    attempts: 1,
+    // Results (which may hold an answer) are dropped from Redis shortly after they are read.
+    removeOnComplete: { age: 120 },
+    removeOnFail: { age: 3600 },
+  });
+  try {
+    return (await job.waitUntilFinished(events, timeoutMs)) as T;
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (/timed out/i.test(msg)) throw new JobTimeoutError(msg);
+    throw new JobFailedError(msg);
+  }
+}
+
+/** Grounded chat: ~1–5 s normally; the worker embeds, retrieves and calls the LLM. */
+export function runChat(payload: Omit<ChatJobPayload, "traceId">, timeoutMs = 45_000): Promise<ChatResult> {
+  return runJob<ChatResult>(QUEUES.chat, "chat", { ...payload, traceId: randomUUID() }, timeoutMs);
+}
+
+/** Account deletion. jobId per user, so a double click cannot start two deletions. */
+export function runDeleteAccount(userId: string, timeoutMs = 30_000): Promise<{ files: number }> {
+  return runJob(QUEUES.account, "delete", { userId, traceId: randomUUID() }, timeoutMs, { jobId: `account-${userId}-${Date.now()}` });
 }
 
 /**

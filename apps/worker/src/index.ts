@@ -6,6 +6,8 @@ import { createProvider, RateLimitedError } from "@reellm/llm";
 import { embedText } from "./embed";
 import { GENERIC_FAILURE, UserFacingError } from "./errors";
 import { hashUser, log, setLogSalt } from "./log";
+import { processDeleteAccount } from "./processors/account";
+import { processChat } from "./processors/chat";
 import { processIngest } from "./processors/ingest";
 import { processOutline } from "./processors/outline";
 import { finalizeSource, processReel, sortKey } from "./processors/reel";
@@ -28,6 +30,9 @@ const llm = createProvider({
     chat: env.LLM_MODEL_CHAT,
   },
 });
+
+/** Share of GROQ_RPM kept free for chat, so a big upload does not make chat time out. */
+const CHAT_RPM_SHARE = 0.2;
 
 const RETRY = { attempts: 5, backoff: { type: "exponential" as const, delay: 1000, jitter: 0.5 } };
 
@@ -146,8 +151,9 @@ const reelWorker: Worker = new Worker(
   {
     connection,
     concurrency: env.REEL_CONCURRENCY,
-    // Each reel job makes ~2–4 LLM calls; keep jobs/min under the provider's requests/min.
-    limiter: { max: Math.max(1, Math.floor(env.GROQ_RPM / 3)), duration: 60_000 },
+    // Each reel job makes ~2–4 LLM calls; keep jobs/min under the provider's requests/min,
+    // leaving CHAT_RPM_SHARE of it for interactive chat.
+    limiter: { max: Math.max(1, Math.floor((env.GROQ_RPM * (1 - CHAT_RPM_SHARE)) / 3)), duration: 60_000 },
   },
 );
 
@@ -182,20 +188,62 @@ async function onFinalFailure(job: Job, err: unknown): Promise<void> {
   await finalizeSource(db, p.sourceId);
 }
 
+// ---------------------------------------------------------------------------
+// chat queue: one job per question; the web route waits for the result (ADR-015)
+// ---------------------------------------------------------------------------
+const chatWorker = new Worker(
+  QUEUES.chat,
+  async (job) => {
+    const startedAt = Date.now();
+    try {
+      const result = await processChat(job.data, {
+        db,
+        llm,
+        embed: (text) => embedText(text, env.EMBED_MODEL),
+        jobId: job.id ?? "unknown",
+      });
+      log.info({ ...ctxOf(job), found: result.found, citations: result.citations.length, durationMs: Date.now() - startedAt }, "chat done");
+      return result;
+    } catch (err) {
+      if (err instanceof RateLimitedError) {
+        // No retry: the user is waiting. The web route turns this into "busy, try again in N s".
+        log.info({ ...ctxOf(job), retryAfterMs: err.retryAfterMs }, "chat rate limited");
+        throw new UnrecoverableError(`busy:${err.retryAfterMs}`);
+      }
+      log.error({ ...ctxOf(job), err: err instanceof Error ? err.message : String(err) }, "chat error");
+      throw new UnrecoverableError("failed");
+    }
+  },
+  { connection, concurrency: env.REEL_CONCURRENCY },
+);
+
+// ---------------------------------------------------------------------------
+// account queue: delete account (needs the service-role key, so it runs here)
+// ---------------------------------------------------------------------------
+const accountWorker = new Worker(
+  QUEUES.account,
+  async (job) => {
+    const result = await processDeleteAccount(job.data, { db, actorHash: hashUser });
+    log.info({ ...ctxOf(job), files: result.files }, "account deleted");
+    return result;
+  },
+  { connection, concurrency: 1 },
+);
+
 // Heartbeat for health checks (ARCHITECTURE §13).
 const heartbeat = setInterval(() => {
   connection.set("worker:heartbeat", String(Date.now()), "EX", 60).catch(() => {});
 }, 15_000);
 
 log.info(
-  { queues: [QUEUES.ingest, QUEUES.reel], llm: llm.name, reelConcurrency: env.REEL_CONCURRENCY },
+  { queues: Object.values(QUEUES), llm: llm.name, reelConcurrency: env.REEL_CONCURRENCY },
   "worker started",
 );
 
 async function shutdown(signal: string): Promise<void> {
   log.info({ signal }, "shutting down");
   clearInterval(heartbeat);
-  await Promise.all([ingestWorker.close(), reelWorker.close()]);
+  await Promise.all([ingestWorker.close(), reelWorker.close(), chatWorker.close(), accountWorker.close()]);
   await reelQueue.close();
   await connection.quit();
   process.exit(0);

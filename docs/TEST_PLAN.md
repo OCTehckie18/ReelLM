@@ -245,6 +245,18 @@ The full exit criteria below apply to the post-deadline MVP. For the 3-day build
 | Delete flows | I-08, I-09 | Manual verification acceptable |
 | Mini-eval | 2 of the uploaded demo PDFs (§7.1): citation validity 100%, 0 trap facts, groundedness spot check of 10 scenes | Report in `tests/eval/reports/` |
 
+**Status (6 Dec 2026):**
+
+| Check | State |
+|---|---|
+| Core unit tests | Automated (`packages/core/test`), passing |
+| Grounding I-04 / S-01 (mock) | Automated: reel regenerate → flag (`apps/worker/test/pipeline.test.ts`); prompt escaping for reels and chat, invented-citation rejection, "not in your sources" paths (`apps/worker/test/chat-account.test.ts`). S-01 against real Groq: manual, pending |
+| Isolation S-04 / I-13 | Automated at the database layer (`packages/db/test/rls.test.ts`, needs `TEST_DATABASE_URL`), including `match_chunks` scoping; API routes rely on RLS + `uuidOr404` |
+| Secrets S-07 | `pnpm check:secrets` after build; runs in CI |
+| Delete flows I-08, I-09 | I-09 worker logic automated; both flows to verify manually on the live project |
+| Mini-eval | `pnpm eval <sourceId>` produces citation validity + 10-scene spot-check sheet; pending real uploads |
+| Happy-path E2E (Playwright) + axe | **Not done.** Needs a scripted Supabase test user; do manually for the demo, automate after the deadline |
+
 Deferred to after the deadline: Testcontainers integration suite, Lighthouse CI, cross-browser matrix, load tests (L-03 is a stretch goal), resilience tests (R-01…R-05), ZAP, Semgrep.
 
 **Entry (per milestone):** stories have acceptance criteria; fixtures exist; mock adapters updated.

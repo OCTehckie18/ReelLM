@@ -16,10 +16,11 @@ export default async function NotebookPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; ask?: string }>;
 }) {
   const { id } = await params;
-  const { tab: rawTab } = await searchParams;
+  const { tab: rawTab, ask: rawAsk } = await searchParams;
+  const ask = typeof rawAsk === "string" ? rawAsk.slice(0, 200) : undefined;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   const supabase = await createSupabaseServer();
@@ -48,7 +49,7 @@ export default async function NotebookPage({
           / <span aria-current="page">{notebook.title}</span>
         </nav>
         <h1 className="mt-2 font-display text-[2rem] font-bold sm:text-[2.5rem]">{notebook.title}</h1>
-        <NotebookWorkspace notebookId={notebook.id} initialSources={(sources ?? []) as SourceDto[]} tab={tab} />
+        <NotebookWorkspace notebookId={notebook.id} initialSources={(sources ?? []) as SourceDto[]} tab={tab} ask={ask} />
       </main>
     </>
   );

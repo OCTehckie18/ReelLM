@@ -10,6 +10,9 @@ export function AppHeader({ email }: { email?: string | null }) {
         </Link>
         <div className="flex items-center gap-3">
           {email ? <span className="hidden text-sm text-muted sm:inline">{email}</span> : null}
+          <Link href="/settings" className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold text-muted hover:bg-surface-2 hover:text-text">
+            Settings
+          </Link>
           <form action="/auth/sign-out" method="post">
             <button type="submit" className="min-h-11 rounded-full px-4 text-sm font-semibold text-muted hover:bg-surface-2 hover:text-text">
               Sign out

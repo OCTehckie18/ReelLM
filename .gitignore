@@ -12,4 +12,5 @@ apps/*/.env.local
 .cache/
 .DS_Store
 Thumbs.db
-tests/eval/reports/*.tmp.md
+# Eval reports quote your source text; keep them local (commit a summary if needed).
+tests/eval/reports/

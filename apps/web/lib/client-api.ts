@@ -1,5 +1,5 @@
 "use client";
-import { LIMITS } from "@reellm/config";
+import { LIMITS } from "@reellm/config/limits"; // limits only: the env schemas stay out of the browser bundle
 import { supabaseBrowser } from "./supabase/browser";
 import type { SourceDto } from "./sources";
 

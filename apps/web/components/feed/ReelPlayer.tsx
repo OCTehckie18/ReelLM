@@ -302,7 +302,7 @@ export function ReelPlayer({
         </button>
         <RailButton label="Transcript" icon="transcript" onClick={onOpenTranscript} />
         <Link
-          href={`/notebooks/${notebookId}?tab=chat`}
+          href={`/notebooks/${notebookId}?tab=chat&ask=${encodeURIComponent(`Explain more about "${script.title}"`)}`}
           aria-label="Ask about this reel"
           title="Ask"
           className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur hover:bg-black/65"
