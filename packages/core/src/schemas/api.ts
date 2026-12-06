@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { LIMITS } from "@reellm/config";
+import { LIMITS } from "@reellm/config/limits";
 
 export const SOURCE_STATUSES = [
   "uploading",

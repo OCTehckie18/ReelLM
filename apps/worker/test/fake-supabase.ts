@@ -20,12 +20,44 @@ export class FakeSupabase {
     return new Query(this, table);
   }
 
+  /** Stub RPC results by function name (e.g. match_chunks). Calls are recorded. */
+  rpcResults = new Map<string, (args: Record<string, unknown>) => unknown>();
+  rpcCalls: { fn: string; args: Record<string, unknown> }[] = [];
+  async rpc(fn: string, args: Record<string, unknown>) {
+    this.rpcCalls.push({ fn, args });
+    const handler = this.rpcResults.get(fn);
+    if (!handler) return { data: null, error: { message: `no rpc ${fn}` } };
+    return { data: handler(args), error: null };
+  }
+
+  deletedUsers: string[] = [];
+  auth = {
+    admin: {
+      deleteUser: async (id: string) => {
+        this.deletedUsers.push(id);
+        return { data: {}, error: null };
+      },
+    },
+  };
+
   storage = {
     from: (_bucket: string) => ({
       download: async (path: string) => {
         const bytes = this.files.get(path);
         if (!bytes) return { data: null, error: { message: "not found" } };
         return { data: new Blob([bytes]), error: null };
+      },
+      list: async (prefix: string, opts: { limit?: number; offset?: number } = {}) => {
+        const names = [...this.files.keys()]
+          .filter((k) => k.startsWith(prefix + "/"))
+          .map((k) => k.slice(prefix.length + 1))
+          .filter((n) => !n.includes("/"));
+        const start = opts.offset ?? 0;
+        return { data: names.slice(start, start + (opts.limit ?? 100)).map((name) => ({ name })), error: null };
+      },
+      remove: async (paths: string[]) => {
+        for (const p of paths) this.files.delete(p);
+        return { data: paths.map((name) => ({ name })), error: null };
       },
     }),
   };

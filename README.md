@@ -1,15 +1,16 @@
 # ReelLM
 
 Turn your study PDFs and notes into short, swipeable reels that cite the page they came from.
-Docs: [PRD](docs/PRD.md) · [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md) · [Security](docs/SECURITY.md) · [Test plan](docs/TEST_PLAN.md)
+Docs: [PRD](docs/PRD.md) · [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md) · [Security](docs/SECURITY.md) · [Test plan](docs/TEST_PLAN.md) · [Deploy](docs/DEPLOY.md)
 
-**Status (Day 2 of 3):** sign-in, notebooks, PDF/text upload and ingestion (page text → chunks → local embeddings → pgvector), reel generation (outline → series plan → script → checks → verify → media) and the reel player (narration, word captions, equations, quizzes, citation page viewer) work. Grounded chat is Day 3.
+**Status (Day 3 of 3):** sign-in, notebooks, PDF/text upload and ingestion (page text → chunks → local embeddings → pgvector), reel generation (outline → series plan → script → checks → verify → media), the reel player (narration, word captions, equations, quizzes, citation page viewer), grounded chat with page citations, and account deletion work. Deployment steps are in [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Layout
 
 ```
 apps/web        Next.js 16 app: UI, API routes, Google sign-in (Supabase)
-apps/worker     BullMQ worker: ingest job (parse PDF in an isolated thread, chunk, embed) and reel jobs
+apps/worker     BullMQ worker: ingest (parse PDF in an isolated thread, chunk, embed), reel generation,
+                chat answers (retrieve top-6 chunks, answer with citations) and account deletion
 packages/core   Pure logic: chunker, file checks, schemas, prompts, reel validators, series planning
 packages/llm    LLMProvider interface, Groq provider and an offline mock
 packages/config Env parsing (Zod) and limits
@@ -25,19 +26,19 @@ packages/db     SQL migrations + runner
    - Google Cloud Console → APIs & Services → Credentials → Create OAuth client ID (Web application).
    - Authorised redirect URI: `https://<your-project>.supabase.co/auth/v1/callback`.
    - Supabase → Authentication → Sign In / Providers → Google: paste the client ID and secret, enable.
-   - Supabase → Authentication → URL Configuration: Site URL `http://localhost:3000`; add `http://localhost:3000/auth/callback` (and your deployed URL later) to Redirect URLs.
+   - Supabase → Authentication → URL Configuration: Site URL `http://localhost:3417`; add `http://localhost:3417/auth/callback` (and your deployed URL later) to Redirect URLs.
 3. **Env** — `cp .env.example .env.local` and fill in the values. Generate `LOG_SALT` with `openssl rand -hex 32`.
 4. **Install and migrate**
    ```bash
    pnpm install
-   pnpm db:migrate        # creates tables, RLS policies and the private `sources` bucket
+   pnpm db:migrate        # tables, RLS policies, the private `sources` bucket and chat retrieval
    ```
 
 ## Run locally
 
 ```bash
 docker compose up -d redis   # Redis for the job queue
-pnpm dev                     # web on http://localhost:3000 + worker
+pnpm dev                     # web on http://localhost:3417 + worker
 ```
 
 The first ingest downloads the embedding model (~25 MB) into `.cache/models`.
@@ -49,13 +50,18 @@ The first ingest downloads the embedding model (~25 MB) into `.cache/models`.
   An empty manifest means narration only.
 - Browsers block audio until a tap, so the feed shows **Tap for sound** first; captions play either way.
 
-Or run everything in containers: `docker compose up --build`.
+Or run everything in containers: `docker compose --env-file .env.local up --build` (Compose only reads `.env` by default, and the web build needs the `NEXT_PUBLIC_*` values).
+
+The dev port is set in `apps/web/package.json`; if you change it, update `APP_ORIGIN` and the Supabase redirect URLs too.
 
 ## Checks
 
 ```bash
 pnpm lint && pnpm typecheck && pnpm test
+pnpm build && pnpm check:secrets   # no server key in the browser bundle (S-07)
 ```
+
+**Mini-eval** after a source finishes: `pnpm eval <sourceId>` checks that every citation points at a real chunk and writes a 10-scene groundedness spot-check sheet to `tests/eval/reports/` (git-ignored, since it quotes your notes).
 
 Database + RLS tests need a throwaway pgvector Postgres (never Supabase):
 

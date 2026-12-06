@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client-api";
 import { TERMINAL_STATUSES, type SourceDto } from "@/lib/sources";
+import { ChatPanel } from "./chat/ChatPanel";
 import { Feed } from "./feed/Feed";
 import { ProgressCard } from "./ProgressCard";
 import { SourcesPanel } from "./SourcesPanel";
@@ -15,10 +16,13 @@ export function NotebookWorkspace({
   notebookId,
   initialSources,
   tab,
+  ask,
 }: {
   notebookId: string;
   initialSources: SourceDto[];
   tab: Tab;
+  /** Question prefilled from a reel's "Ask" button (US-42). */
+  ask?: string;
 }) {
   const [sources, setSources] = useState(initialSources);
   const [pollError, setPollError] = useState(false);
@@ -98,9 +102,11 @@ export function NotebookWorkspace({
           )
         ) : null}
         {tab === "chat" ? (
-          <p className="rounded-[var(--radius-card)] border border-border bg-surface p-6 text-muted">
-            Chat with your sources is coming soon. It will answer only from your notes and cite the page.
-          </p>
+          <ChatPanel
+            notebookId={notebookId}
+            hasContent={sources.some((s) => s.status === "planning" || s.status === "generating" || s.status === "ready")}
+            initialQuestion={ask}
+          />
         ) : null}
         {tab === "sources" ? (
           <SourcesPanel notebookId={notebookId} sources={sources} onChange={refresh} />

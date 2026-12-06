@@ -1,4 +1,4 @@
-import { LIMITS } from "@reellm/config";
+import { LIMITS } from "@reellm/config/limits";
 
 const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d]; // "%PDF-"
 

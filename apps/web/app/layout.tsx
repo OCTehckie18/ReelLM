@@ -24,7 +24,9 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable}`}>
+    // suppressHydrationWarning: browser extensions add attributes to <html> before React loads.
+    // It applies to this element's attributes only; mismatches in the page still warn.
+    <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable}`} suppressHydrationWarning>
       <body className="min-h-dvh bg-bg text-text">
         <a href="#main" className="skip-link">
           Skip to content

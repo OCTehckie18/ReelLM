@@ -21,6 +21,10 @@ export const LIMITS = {
 export const QUEUES = {
   ingest: "ingest",
   reel: "reel",
+  /** Grounded chat: the worker embeds the question, retrieves and answers; the web route waits. */
+  chat: "chat",
+  /** Account deletion: needs the service-role key, which only the worker has. */
+  account: "account",
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];

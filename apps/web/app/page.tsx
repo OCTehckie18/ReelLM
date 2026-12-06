@@ -2,7 +2,8 @@ import { redirect } from "next/navigation";
 import { ButtonLink, Logo } from "@/components/ui";
 import { createSupabaseServer } from "@/lib/supabase/server";
 
-export default async function LandingPage() {
+export default async function LandingPage({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {
+  const { deleted } = await searchParams;
   const supabase = await createSupabaseServer();
   const { data } = await supabase.auth.getUser();
   if (data.user) redirect("/notebooks");
@@ -16,6 +17,11 @@ export default async function LandingPage() {
         </ButtonLink>
       </header>
       <main id="main" className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-4 py-16 sm:px-6">
+        {deleted === "1" ? (
+          <p role="status" className="mb-8 rounded-2xl border border-success/50 bg-surface px-4 py-3">
+            Your account and all its data have been deleted.
+          </p>
+        ) : null}
         <p className="mb-4 text-sm font-semibold uppercase tracking-widest text-accent">Study reels from your own notes</p>
         <h1 className="max-w-3xl font-display text-[2rem] font-bold leading-[1.1] sm:text-[3.5rem]">
           Turn your PDFs into short reels you can actually finish.

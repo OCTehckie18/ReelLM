@@ -1,10 +1,9 @@
 import { fileURLToPath } from "node:url";
-import { loadEnvConfig } from "@next/env";
 import type { NextConfig } from "next";
 
 const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
-// One .env.local at the repo root serves web, worker and migrations in local dev.
-loadEnvConfig(repoRoot);
+// The repo-root .env.local is loaded by scripts/next.mjs, not
+// here: Next caches its own env load from apps/web, so a second loadEnvConfig call is a no-op.
 
 // Static security headers (SECURITY §9). CSP is per-request (nonce) and set in proxy.ts.
 const securityHeaders = [

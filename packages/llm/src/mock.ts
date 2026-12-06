@@ -34,9 +34,29 @@ export class MockProvider implements LLMProvider {
       case "verify":
         return JSON.stringify(mockVerify(req.user));
       case "chat":
-        return "NOT_IN_SOURCES";
+        return JSON.stringify(mockChat(req.user));
     }
   }
+}
+
+const STOP = new Set(["what", "which", "who", "when", "where", "why", "how", "does", "the", "and", "for", "are", "is", "a", "an", "of", "to", "in", "my", "do", "about", "tell", "me", "explain"]);
+
+/** Answer from the chunk sharing the most question words; NOT_IN_SOURCES when nothing overlaps. */
+function mockChat(user: string) {
+  const question = unescape(/<question>([\s\S]*?)<\/question>/.exec(user)?.[1] ?? "");
+  const terms = question
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w.length > 2 && !STOP.has(w));
+  let best: { id: string; text: string; score: number } | null = null;
+  for (const c of parseChunks(user)) {
+    const lower = c.text.toLowerCase();
+    const score = terms.filter((t) => lower.includes(t)).length;
+    if (score > 0 && (!best || score > best.score)) best = { ...c, score };
+  }
+  if (!best) return { answer: "NOT_IN_SOURCES", citations: [] };
+  const s = sentences(best.text)[0] ?? words(best.text, 30);
+  return { answer: `Your notes say: ${words(s, 40)}`, citations: [best.id] };
 }
 
 interface ParsedChunk {

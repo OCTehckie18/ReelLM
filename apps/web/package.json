@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev --port 3000",
-    "build": "next build",
-    "start": "next start --port 3000",
+    "dev": "node scripts/next.mjs dev --port 3417",
+    "build": "node scripts/next.mjs build",
+    "start": "node scripts/next.mjs start --port 3417",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {

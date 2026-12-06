@@ -1,6 +1,6 @@
 "use client";
 import { useId, useRef, useState } from "react";
-import { LIMITS } from "@reellm/config";
+import { LIMITS } from "@reellm/config/limits"; // limits only: the env schemas stay out of the browser bundle
 import { api, ClientApiError, uploadPdf } from "@/lib/client-api";
 import { STATUS_LABEL, type SourceDto } from "@/lib/sources";
 import { Button } from "./ui";
