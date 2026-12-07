@@ -43,7 +43,7 @@ pnpm dev                     # web on http://localhost:3417 + worker
 
 The first ingest downloads the embedding model (~25 MB) into `.cache/models`.
 
-- **LLM:** `LLM_PROVIDER=mock` generates placeholder reels offline. For real reels set `LLM_PROVIDER=groq`, `GROQ_API_KEY` and the three `LLM_MODEL_*` names.
+- **LLM:** `LLM_PROVIDER=mock` generates placeholder reels offline. For real reels set `LLM_PROVIDER=groq`, `GROQ_API_KEY` and the four `LLM_MODEL_*` names, or run a local model with `LLM_PROVIDER=ollama` (install [Ollama](https://ollama.com), `ollama pull <model>`, set `LLM_MODEL_*` to that name and `REEL_CONCURRENCY=1`). Reading a PDF never uses an LLM: parsing and embeddings always run locally.
 - **Backgrounds:** set `PIXABAY_API_KEY` for stock video; without it every scene uses a gradient.
 - **Music:** put CC0/royalty-free MP3s in `apps/web/public/music/` and list them in `manifest.json` as
   `{ "file", "title", "artist", "mood": "calm|focus|upbeat", "bpm", "duration_s", "license", "source_url" }`.
