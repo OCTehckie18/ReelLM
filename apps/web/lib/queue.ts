@@ -13,9 +13,12 @@ const globalForQueue = globalThis as unknown as { __reellmRedis?: Redis; __reell
 
 export function redis(): Redis {
   globalForQueue.__reellmRedis ??= new Redis(serverEnv().REDIS_URL, {
+    // Commands sent before the connection is ready wait for it (the default). With the offline
+    // queue off, the first request after startup, or any request while Redis reconnects, failed
+    // at once with "Stream isn't writeable". The timeouts keep a real outage from hanging a request.
     maxRetriesPerRequest: 2,
-    enableOfflineQueue: false,
-    lazyConnect: false,
+    connectTimeout: 5_000,
+    commandTimeout: 5_000,
   });
   return globalForQueue.__reellmRedis;
 }
