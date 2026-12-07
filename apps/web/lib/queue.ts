@@ -95,8 +95,8 @@ async function runJob<T>(queueName: string, jobName: string, data: unknown, time
   }
 }
 
-/** Grounded chat: ~1–5 s normally; the worker embeds, retrieves and calls the LLM. */
-export function runChat(payload: Omit<ChatJobPayload, "traceId">, timeoutMs = 45_000): Promise<ChatResult> {
+/** Grounded chat: ~1–5 s on Groq, up to a minute on a small local GPU; the worker embeds, retrieves and calls the LLM. */
+export function runChat(payload: Omit<ChatJobPayload, "traceId">, timeoutMs = 90_000): Promise<ChatResult> {
   return runJob<ChatResult>(QUEUES.chat, "chat", { ...payload, traceId: randomUUID() }, timeoutMs);
 }
 

@@ -23,6 +23,7 @@ const reelQueue = new Queue(QUEUES.reel, { connection });
 const llm = createProvider({
   provider: env.LLM_PROVIDER,
   groqApiKey: env.GROQ_API_KEY,
+  ollamaBaseUrl: env.OLLAMA_BASE_URL,
   models: {
     outline: env.LLM_MODEL_SCRIPT,
     script: env.LLM_MODEL_SCRIPT,

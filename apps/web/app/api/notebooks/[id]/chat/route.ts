@@ -6,8 +6,8 @@ import { bumpCounter, JobFailedError, JobTimeoutError, runChat } from "@/lib/que
 
 type Ctx = { params: Promise<{ id: string }> };
 
-// The worker usually answers in a few seconds; allow for a queued model call.
-export const maxDuration = 60;
+// Seconds on Groq; a local model on a small GPU can take much longer.
+export const maxDuration = 120;
 
 /**
  * Grounded chat (US-40, US-41). The answer comes only from this notebook's chunks, with

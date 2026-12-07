@@ -25,7 +25,7 @@ export const webEnvSchema = z.object({
   REDIS_URL: url,
   APP_ORIGIN: url.optional(),
   ADMIN_EMAILS: z.string().default(""),
-  LLM_PROVIDER: z.enum(["groq", "mock"]).default("mock"),
+  LLM_PROVIDER: z.enum(["groq", "ollama", "mock"]).default("mock"),
   GROQ_API_KEY: z.string().optional(),
   LLM_MODEL_CHAT: z.string().optional(),
 });
@@ -39,8 +39,10 @@ export const workerEnvSchema = z.object({
   EMBED_MODEL: z.string().default("Xenova/all-MiniLM-L6-v2"),
   INGEST_CONCURRENCY: z.coerce.number().int().min(1).max(8).default(1),
   REEL_CONCURRENCY: z.coerce.number().int().min(1).max(16).default(4),
-  LLM_PROVIDER: z.enum(["groq", "mock"]).default("mock"),
+  LLM_PROVIDER: z.enum(["groq", "ollama", "mock"]).default("mock"),
   GROQ_API_KEY: z.string().optional(),
+  /** Local LLM server for LLM_PROVIDER=ollama. */
+  OLLAMA_BASE_URL: z.string().trim().url().optional(),
   LLM_MODEL_SCRIPT: z.string().optional(),
   LLM_MODEL_VERIFY: z.string().optional(),
   LLM_MODEL_CHAT: z.string().optional(),
