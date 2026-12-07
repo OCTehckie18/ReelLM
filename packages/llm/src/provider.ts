@@ -51,17 +51,34 @@ export class InvalidOutputError extends Error {
   }
 }
 
-/** Parse a JSON object from model text, tolerating ```json fences. */
+/**
+ * Drop object keys whose value is null. Some models (notably local ones) write "quiz": null or
+ * "equation": null for fields we define as optional, which strict schemas reject. A null here
+ * means "not present", so treating it as absent is safe. Array items are left as they are.
+ */
+export function stripNulls(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(stripNulls);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>)
+        .filter(([, v]) => v !== null)
+        .map(([k, v]) => [k, stripNulls(v)]),
+    );
+  }
+  return value;
+}
+
+/** Parse a JSON object from model text, tolerating ```json fences and null for optional fields. */
 export function parseJsonObject(text: string): unknown {
   const trimmed = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
   try {
-    return JSON.parse(trimmed);
+    return stripNulls(JSON.parse(trimmed));
   } catch {
     const start = trimmed.indexOf("{");
     const end = trimmed.lastIndexOf("}");
     if (start >= 0 && end > start) {
       try {
-        return JSON.parse(trimmed.slice(start, end + 1));
+        return stripNulls(JSON.parse(trimmed.slice(start, end + 1)));
       } catch {
         /* fall through */
       }

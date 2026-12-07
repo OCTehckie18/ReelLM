@@ -87,3 +87,12 @@ describe("helpers", () => {
     expect(() => createProvider({ provider: "groq", groqApiKey: "k", models: { script: "m" } })).toThrow(/LLM_MODEL_/);
   });
 });
+
+describe("parseJsonObject null handling", () => {
+  it("treats null optional fields as absent, at any depth", () => {
+    expect(parseJsonObject('{"kind":"concept","quiz":null,"scenes":[{"id":"s1","equation":null,"emphasis":["a"]}]}')).toEqual({
+      kind: "concept",
+      scenes: [{ id: "s1", emphasis: ["a"] }],
+    });
+  });
+});
