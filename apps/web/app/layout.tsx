@@ -24,10 +24,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    // suppressHydrationWarning: browser extensions add attributes to <html> before React loads.
-    // It applies to this element's attributes only; mismatches in the page still warn.
+    // suppressHydrationWarning: browser extensions (e.g. Grammarly, "one sec") add attributes to
+    // <html> and <body> before React loads. It applies to those elements' own attributes only;
+    // mismatches in the page still warn.
     <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable}`} suppressHydrationWarning>
-      <body className="min-h-dvh bg-bg text-text">
+      <body className="min-h-dvh bg-bg text-text" suppressHydrationWarning>
         <a href="#main" className="skip-link">
           Skip to content
         </a>

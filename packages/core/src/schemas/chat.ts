@@ -4,9 +4,12 @@ import { z } from "zod";
 export const CHAT_TOP_K = 6;
 /**
  * Cosine similarity of the best chunk below which we answer "not in your sources" without
- * calling the LLM. MiniLM scores for on-topic questions are usually well above this.
+ * calling the LLM. Measured with MiniLM on a real notebook: on-topic questions, even broad
+ * ones ("What are the key definitions?"), scored 0.09-0.26, and unrelated ones scored 0.06 or
+ * less. So this is only a cheap filter for clearly unrelated questions; the model's
+ * NOT_IN_SOURCES answer and the citation check do the real grounding.
  */
-export const CHAT_MIN_SIMILARITY = 0.25;
+export const CHAT_MIN_SIMILARITY = 0.07;
 export const CHAT_MAX_QUESTION = 500;
 export const CHAT_MAX_HISTORY = 6;
 export const NOT_IN_SOURCES = "NOT_IN_SOURCES";
