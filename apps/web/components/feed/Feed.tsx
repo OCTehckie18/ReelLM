@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { FeedPage, FeedReel } from "@/lib/feed";
 import { MusicEngine } from "@/lib/player/music";
 import { CAPTION_SIZES, useSetting, usePrefersReducedMotion, type CaptionSize } from "@/lib/player/settings";
+import { Spinner } from "../Skeleton";
 import { Icon } from "./icons";
 import { PageViewer, type PageTarget } from "./PageViewer";
 import { ReelPlayer } from "./ReelPlayer";
@@ -205,8 +206,13 @@ export function Feed({ notebookId, generating }: { notebookId: string; generatin
 
   if (!loaded) {
     return (
-      <div className="mx-auto flex h-[min(85dvh,860px)] max-w-[420px] items-center justify-center rounded-[var(--radius-card)] bg-surface">
-        <p className="text-muted">Loading reels…</p>
+      <div
+        role="status"
+        aria-busy="true"
+        className="mx-auto flex h-[min(85dvh,860px)] max-w-[420px] flex-col items-center justify-center gap-4 rounded-[var(--radius-card)] bg-surface motion-safe:animate-pulse"
+      >
+        <Spinner size={28} />
+        <p className="text-muted">Loading your reels…</p>
       </div>
     );
   }
