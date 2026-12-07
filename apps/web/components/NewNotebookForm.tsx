@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { LIMITS } from "@reellm/config/limits"; // limits only: the env schemas stay out of the browser bundle
 import { titleFromFileName } from "@reellm/core";
 import { api, checkPdfFile, ClientApiError, uploadPdf } from "@/lib/client-api";
+import { Spinner } from "./Skeleton";
 import { Button } from "./ui";
 
 /** Create a notebook; optionally pick a PDF first and the name is pre-filled from it (DESIGN §3.1). */
@@ -77,8 +78,14 @@ export function NewNotebookForm() {
           />
         </div>
       </div>
-      <Button type="submit" disabled={!!busy || !title.trim()}>
-        {busy ?? "Create notebook"}
+      <Button type="submit" disabled={!!busy || !title.trim()} aria-busy={!!busy}>
+        {busy ? (
+          <span className="inline-flex items-center gap-2">
+            <Spinner /> {busy}
+          </span>
+        ) : (
+          "Create notebook"
+        )}
       </Button>
       <p role="status" aria-live="polite" className="text-sm text-danger sm:col-span-2 empty:hidden">
         {error}

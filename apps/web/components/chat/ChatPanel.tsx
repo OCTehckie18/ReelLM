@@ -1,6 +1,7 @@
 "use client";
 import { CHAT_MAX_HISTORY, CHAT_MAX_QUESTION, type ChatCitation, type ChatResult } from "@reellm/core";
 import { useEffect, useId, useRef, useState } from "react";
+import { Spinner } from "../Skeleton";
 import { Icon } from "../feed/icons";
 import { PageViewer, type PageTarget } from "../feed/PageViewer";
 
@@ -137,8 +138,8 @@ export function ChatPanel({ notebookId, hasContent, initialQuestion }: { noteboo
           ),
         )}
         {busy ? (
-          <p className="text-muted" role="status">
-            Looking through your sources…
+          <p className="inline-flex items-center gap-2 text-muted" role="status">
+            <Spinner /> Looking through your sources…
           </p>
         ) : null}
         <div ref={end} />

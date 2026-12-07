@@ -15,7 +15,7 @@ const POLL_MS = 2000; // ADR-009: polling instead of SSE for the deadline build
 export function NotebookWorkspace({
   notebookId,
   initialSources,
-  tab,
+  tab: initialTab,
   ask,
 }: {
   notebookId: string;
@@ -24,6 +24,9 @@ export function NotebookWorkspace({
   /** Question prefilled from a reel's "Ask" button (US-42). */
   ask?: string;
 }) {
+  // Tabs switch on the client so there is no server round trip (and no frozen page) per click;
+  // the URL is kept in sync so reloads and shared links still open the right tab.
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [sources, setSources] = useState(initialSources);
   const [pollError, setPollError] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -66,6 +69,13 @@ export function NotebookWorkspace({
             href={`?tab=${t.id}`}
             replace
             scroll={false}
+            onClick={(e) => {
+              // Let new-tab / modified clicks behave normally.
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+              e.preventDefault();
+              setTab(t.id);
+              window.history.replaceState(null, "", `?tab=${t.id}`);
+            }}
             aria-current={tab === t.id ? "page" : undefined}
             className={`-mb-px inline-flex min-h-11 items-center border-b-2 px-4 font-semibold ${
               tab === t.id ? "border-accent text-text" : "border-transparent text-muted hover:text-text"
